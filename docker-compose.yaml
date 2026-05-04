@@ -1,0 +1,40 @@
+services:
+  redis:
+    image: redis:7-alpine
+    ports:
+      - "6379:6379"
+
+  # On Linux + NVIDIA, add `ipc: host` under vllm for best shared-memory behavior.
+  vllm:
+    image: vllm/vllm-openai:latest
+    command:
+      - --model
+      - ${VLLM_MODEL:-facebook/opt-125m}
+      - --host
+      - 0.0.0.0
+      - --port
+      - "8000"
+      - --max-model-len
+      - "2048"
+    ports:
+      - "8000:8000"
+    shm_size: "4gb"
+    gpus: all
+    volumes:
+      - huggingface-cache:/root/.cache/huggingface
+
+  gateway:
+    build: ./gateway
+    environment:
+      VLLM_BASE: http://vllm:8000
+      REDIS_URL: redis://redis:6379/0
+      CACHE_TTL_SEC: "300"
+      CACHE_ENABLED: "1"
+    ports:
+      - "8080:8080"
+    depends_on:
+      - redis
+      - vllm
+
+volumes:
+  huggingface-cache:

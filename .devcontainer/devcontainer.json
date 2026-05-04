@@ -1,0 +1,36 @@
+{
+  "name": "vllm-k8s-redis",
+  "image": "mcr.microsoft.com/devcontainers/python:1-3.12-bookworm",
+  "features": {
+    "ghcr.io/devcontainers/features/docker-outside-of-docker:1": {
+      "moby": true
+    },
+    "ghcr.io/devcontainers/features/kubectl-helm-minikube:1": {
+      "kubectl": "latest",
+      "helm": "none",
+      "minikube": "none"
+    },
+    "ghcr.io/devcontainers/features/github-cli:1": {}
+  },
+  "forwardPorts": [8080, 8000, 6379],
+  "portsAttributes": {
+    "8080": { "label": "gateway", "onAutoForward": "notify" },
+    "8000": { "label": "vllm", "onAutoForward": "silent" },
+    "6379": { "label": "redis", "onAutoForward": "silent" }
+  },
+  "postCreateCommand": "pip3 install --user -r benchmark/requirements.txt",
+  "customizations": {
+    "vscode": {
+      "extensions": [
+        "ms-kubernetes-tools.vscode-kubernetes-tools",
+        "ms-azuretools.vscode-docker"
+      ]
+    }
+  },
+  "hostRequirements": {
+    "cpus": 4,
+    "memory": "8gb",
+    "storage": "32gb"
+  },
+  "remoteUser": "vscode"
+}

@@ -1,0 +1,61 @@
+# Tune GPU count, nodeSelector/tolerations, and model for your cluster.
+apiVersion: v1
+kind: Service
+metadata:
+  name: vllm
+  namespace: vllm-demo
+spec:
+  selector:
+    app: vllm
+  ports:
+    - port: 8000
+      targetPort: 8000
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: vllm
+  namespace: vllm-demo
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: vllm
+  template:
+    metadata:
+      labels:
+        app: vllm
+    spec:
+      # nodeSelector:
+      #   accelerator: nvidia-tesla-t4
+      containers:
+        - name: vllm
+          image: vllm/vllm-openai:latest
+          imagePullPolicy: IfNotPresent
+          args:
+            - --model
+            - $(VLLM_MODEL)
+            - --host
+            - 0.0.0.0
+            - --port
+            - "8000"
+            - --max-model-len
+            - $(MAX_MODEL_LEN)
+          envFrom:
+            - configMapRef:
+                name: stack-config
+          ports:
+            - containerPort: 8000
+          volumeMounts:
+            - name: hf-cache
+              mountPath: /root/.cache/huggingface
+          resources:
+            limits:
+              nvidia.com/gpu: "1"
+            requests:
+              nvidia.com/gpu: "1"
+              cpu: "4"
+              memory: 16Gi
+      volumes:
+        - name: hf-cache
+          emptyDir: {}

@@ -1,0 +1,9 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: stack-config
+  namespace: vllm-demo
+data:
+  VLLM_MODEL: "facebook/opt-125m"
+  MAX_MODEL_LEN: "2048"
+  CACHE_TTL_SEC: "300"

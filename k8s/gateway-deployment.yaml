@@ -1,0 +1,57 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: gateway
+  namespace: vllm-demo
+spec:
+  selector:
+    app: gateway
+  ports:
+    - port: 8080
+      targetPort: 8080
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: gateway
+  namespace: vllm-demo
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: gateway
+  template:
+    metadata:
+      labels:
+        app: gateway
+    spec:
+      containers:
+        - name: gateway
+          image: vllm-demo-gateway:latest
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: 8080
+          env:
+            - name: VLLM_BASE
+              value: http://vllm.vllm-demo.svc.cluster.local:8000
+            - name: REDIS_URL
+              value: redis://redis.vllm-demo.svc.cluster.local:6379/0
+            - name: CACHE_ENABLED
+              value: "1"
+            - name: CACHE_TTL_SEC
+              valueFrom:
+                configMapKeyRef:
+                  name: stack-config
+                  key: CACHE_TTL_SEC
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: 8080
+            initialDelaySeconds: 5
+            periodSeconds: 10
+          resources:
+            requests:
+              cpu: 100m
+              memory: 256Mi
+            limits:
+              memory: 512Mi
